@@ -212,7 +212,14 @@
       box.style.height = "auto";
       box.style.height = Math.min(box.scrollHeight, 180) + "px";
     }
-
+    function getKey() {
+      let key = localStorage.getItem("apiKey");
+      if (!key) {
+        key = window.prompt("Enter your API key:");
+        if (key) localStorage.setItem("apiKey", key.trim());
+      }
+      return key ? key.trim() : "";
+    }
     async function ask() {
       const prompt = box.value.trim();
       if (!prompt || busy) return;
@@ -226,9 +233,10 @@
       try {
         const res = await fetch("/predict", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+           headers: { "Content-Type": "application/json", "X-API-Key": getKey() },
           body: JSON.stringify({ prompt })
         });
+        if (res.status === 401) { localStorage.removeItem("apiKey"); throw new Error("Wrong or missing API key. Send your message again to enter it."); }
         if (res.status === 503) throw new Error("The model is resting right now. Please try again in a moment.");
         if (!res.ok) throw new Error("Something went wrong (error " + res.status + "). Please try again.");
         const data = await res.json();
