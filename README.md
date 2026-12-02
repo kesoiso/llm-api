@@ -1,6 +1,8 @@
 # llm-api
 
-A FastAPI service that serves an open-source LLM (`llama3.2:1b` via Ollama) and measures its performance on every request: latency, tokens generated, and tokens/sec. Containerized with Docker, built and pushed by GitHub Actions, deployed on an Azure VM (CPU only), and monitored with Prometheus + Grafana, including an alert when the model is unreachable.
+A FastAPI service that serves an open-source LLM (`llama3.2:1b` via Ollama) and measures its performance on every request: latency, tokens generated, and tokens/sec. Containerized with Docker, built and pushed by GitHub Actions, deployed on an Azure VM (CPU only), served over HTTPS behind Nginx with an API key, and monitored with Prometheus + Grafana, including an alert when the model is unreachable.
+
+Live: https://kesoiso.duckdns.org (chat page; asks for an API key)
 
 ![Grafana dashboard: average latency](screenshots/grafana-average-latency.png)
 
@@ -9,11 +11,12 @@ A FastAPI service that serves an open-source LLM (`llama3.2:1b` via Ollama) and 
 **Request flow**
 ```
 Browser
- → NSG (Azure firewall: allows only my IP on port 8000)
- → VM:8000
- → Container (--network host, so the VM's 8000 = uvicorn's 8000)
+ → NSG (Azure firewall: 443 open, SSH 22 only from my IP)
+ → Nginx (HTTPS on 443, Certbot certificate, serves the chat page)
+ → reverse proxy to localhost:8000
+ → Container (--network host)
  → Uvicorn (server, runs the app)
- → FastAPI (finds /predict; Pydantic checks the request body)
+ → FastAPI (checks X-API-Key → 401 if missing/wrong; Pydantic checks the request body)
  → predict() → requests.post()
  → Ollama (localhost:11434, llama3.2:1b)
  → answer + metrics back to the browser
@@ -31,6 +34,7 @@ llm-api /metrics  →  Prometheus (scrapes every 15 s, keeps history)  →  Graf
 - **Container:** Docker, Docker Hub (`kesoiso/llm-api`)
 - **CI/CD:** GitHub Actions
 - **Cloud:** Azure VM (Ubuntu 24.04, 2 vCPU, 4 GB RAM, CPU only)
+- **Web server / security:** Nginx (reverse proxy), HTTPS with Certbot, DuckDNS domain, API key
 - **Monitoring:** prometheus_client (Python), Prometheus, Grafana
 
 ## Endpoints
@@ -38,7 +42,7 @@ llm-api /metrics  →  Prometheus (scrapes every 15 s, keeps history)  →  Graf
 | Endpoint | Method | What it does |
 |---|---|---|
 | `/` | GET | Health message |
-| `/predict` | POST | Sends a prompt to the model, returns the answer + latency, tokens, tokens/sec |
+| `/predict` | POST | Sends a prompt to the model, returns the answer + latency, tokens, tokens/sec. Needs `X-API-Key` header |
 | `/metrics` | GET | Metrics in Prometheus text format |
 | `/docs` | GET | Swagger UI to test the API in the browser |
 
@@ -46,11 +50,14 @@ llm-api /metrics  →  Prometheus (scrapes every 15 s, keeps history)  →  Graf
 
 You need [Ollama](https://ollama.com) running with the model: `ollama pull llama3.2:1b`
 
+`/predict` reads the key from the `API_KEY` environment variable. If it's not set, every request gets `401` (fail closed).
+
 **1. Laptop (Python)**
 ```bash
 python -m venv venv
 source venv/Scripts/activate    # Windows Git Bash
 pip install -r requirements.txt
+export API_KEY=test123          # fake key for local testing
 uvicorn main:app --reload
 ```
 Open http://127.0.0.1:8000/docs
@@ -62,17 +69,24 @@ docker compose up --build
 Open http://127.0.0.1:5000/docs
 
 **3. Linux server / cloud VM (image from Docker Hub)**
+
+Create `~/llm-api.env` with one line, `API_KEY=<your key>`, then:
 ```bash
+chmod 600 ~/llm-api.env
 docker run -d --name llm-api --network host --restart unless-stopped \
   -e OLLAMA_URL=http://localhost:11434/api/generate \
+  --env-file ~/llm-api.env \
   kesoiso/llm-api
 ```
-Open http://<SERVER_IP>:8000/docs
 
 ### Example request
+
+Missing or wrong key → `401 Unauthorized`.
+
 ```bash
-curl -X POST http://127.0.0.1:8000/predict \
+curl -X POST https://kesoiso.duckdns.org/predict \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{"prompt": "What is Docker?"}'
 ```
 
@@ -92,7 +106,7 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 | Metric | Type | Meaning |
 |---|---|---|
-| `predict_requests_total` | Counter | All requests to /predict (success + failed) |
+| `predict_requests_total` | Counter | Requests to /predict that passed the key check (success + failed) |
 | `predict_errors_total` | Counter | Failed requests (503: model unreachable) |
 | `predict_latency_seconds` | Histogram | Latency of successful requests, buckets: 5, 10, 20, 30, 60, 120 s |
 
@@ -156,12 +170,12 @@ docker run -d --name grafana --network host --restart unless-stopped \
 - CI/CD with GitHub Actions: every push is tested, built and pushed to Docker Hub automatically.
 - Cloud VMs in practice: SSH, firewalls (NSG), ports, auto-restart, cost control.
 - Monitoring: Counter vs Histogram, scraping, PromQL (`rate()`, `increase()`), dashboards and alerts.
-- HTTP: GET vs POST, status codes (200, 422, 503), JSON and YAML.
+- HTTP: GET vs POST, status codes (200, 401, 422, 503), JSON and YAML.
+- Security (defense in depth): HTTPS with Nginx + Certbot, SSH locked to my IP, API key on /predict (fail closed, key kept out of code and bash history, key file chmod 600).
 - Small models (1B) hallucinate facts, so measure and verify.
 
 ## Next steps
 
 - Kubernetes: run llm-api + Prometheus + Grafana on a cluster
-- Nginx + HTTPS, and an API key
 - Grafana alert notifications (email/Slack)
 - vLLM on a GPU (Colab/Kaggle) and compare tokens/sec
