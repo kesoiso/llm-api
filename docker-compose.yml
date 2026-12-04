@@ -5,3 +5,4 @@ services:
    - "5000:8000"
   environment:
    - OLLAMA_URL=http://host.docker.internal:11434/api/generate 
+   - API_KEY=${API_KEY}
