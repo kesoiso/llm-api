@@ -10,7 +10,7 @@ ERROR_COUNT = Counter("predict_errors_total", "Total failed requests to /predict
 LATENCY = Histogram("predict_latency_seconds", "Time taken by /predict",buckets=[5, 10, 20, 30, 60, 120] )
 
 Ollama_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
-API_KEY = os.getenv("API_KEY")
+API_KEYS = os.getenv("API_KEYS","").split(",")
 
 class PromptRequest(BaseModel):
     prompt: str
@@ -20,7 +20,7 @@ def home():
     return{"message": "My first API application"}
 @app.post("/predict")
 def predict(request: PromptRequest, x_api_key: str = Header(None)):
-    if API_KEY is None or x_api_key != API_KEY:
+    if not x_api_key or x_api_key not in API_KEYS:
         raise HTTPException(status_code =401, detail="Invalid or missing API key")
     REQUEST_COUNT.inc()
     start = time.time()
