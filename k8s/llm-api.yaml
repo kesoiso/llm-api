@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm-api
+  template:
+    metadata:
+      labels:
+        app: llm-api
+    spec:
+      containers:
+        - name: llm-api
+          image: kesoiso/llm-api
+          ports:
+            - containerPort: 8000
+          env:
+            - name: OLLAMA_URL
+              value: http://10.42.0.1:11434/api/generate
+          envFrom:
+            - secretRef:
+                name: llm-api-secret
+
+
+
+
+
+
