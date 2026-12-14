@@ -54,14 +54,16 @@ resource "azurerm_subnet_network_security_group_association" "main" {
 }
 
 resource "azurerm_public_ip" "main" {
-  name                = "ip-terraform-practice"
+  name                = "ip-terraform-practice-${count.index}"
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   allocation_method   = "Static"
+  count               = 2
 }
 
 resource "azurerm_network_interface" "main" {
-  name                = "nic-terraform-practice"
+  name                = "nic-terraform-practice-${count.index}"
+  count               = 2
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
 
@@ -69,16 +71,18 @@ resource "azurerm_network_interface" "main" {
     name                          = "internal"
     subnet_id                     = azurerm_subnet.main.id
     private_ip_address_allocation = "Dynamic"
-    public_ip_address_id          = azurerm_public_ip.main.id
+    public_ip_address_id          = azurerm_public_ip.main[count.index].id
   }
 }
 resource "azurerm_linux_virtual_machine" "main" {
-  name                  = "vm-terraform-practice"
+  count = 2
+
+  name                  = "vm-terraform-practice-${count.index}"
   location              = azurerm_resource_group.practice.location
   resource_group_name   = azurerm_resource_group.practice.name
   size                  = var.vm_size
   admin_username        = var.admin_user
-  network_interface_ids = [azurerm_network_interface.main.id]
+  network_interface_ids = [azurerm_network_interface.main[count.index].id]
   admin_ssh_key {
     username   = var.admin_user
     public_key = file("~/.ssh/id_ed25519.pub")
