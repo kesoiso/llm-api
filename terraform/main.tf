@@ -13,7 +13,7 @@ provider "azurerm" {
 
 resource "azurerm_resource_group" "practice" {
   name     = "rg-terraform-practice"
-  location = "southafricanorth"
+  location = var.location
 }
 
 resource "azurerm_virtual_network" "main" {
@@ -76,7 +76,7 @@ resource "azurerm_linux_virtual_machine" "main" {
   name                  = "vm-terraform-practice"
   location              = azurerm_resource_group.practice.location
   resource_group_name   = azurerm_resource_group.practice.name
-  size                  = "Standard_B2ls_v2"
+  size                  = var.vm_size
   admin_username        = "azureuser"
   network_interface_ids = [azurerm_network_interface.main.id]
   admin_ssh_key {
