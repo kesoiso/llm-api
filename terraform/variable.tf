@@ -9,3 +9,8 @@ variable "vm_size" {
   description = "The size of my vm"
 
 }
+variable "admin_user" {
+  default     = "azureuser"
+  type        = string
+  description = "The admin username for logging into the vm"
+}

@@ -77,10 +77,10 @@ resource "azurerm_linux_virtual_machine" "main" {
   location              = azurerm_resource_group.practice.location
   resource_group_name   = azurerm_resource_group.practice.name
   size                  = var.vm_size
-  admin_username        = "azureuser"
+  admin_username        = var.admin_user
   network_interface_ids = [azurerm_network_interface.main.id]
   admin_ssh_key {
-    username   = "azureuser"
+    username   = var.admin_user
     public_key = file("~/.ssh/id_ed25519.pub")
   }
 
