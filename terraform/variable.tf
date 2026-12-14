@@ -1,7 +1,7 @@
 variable "location" {
- default = "southafricanorth"
+  default = "southafricanorth"
 }
 variable "vm_size" {
- default = "Standard_B2ls_v2"
+  default = "Standard_B2ls_v2"
 
 }
