@@ -12,13 +12,13 @@ provider "azurerm" {
 }
 
 resource "azurerm_resource_group" "practice" {
-  name     = "rg-terraform-practice"
+  name     = "rg-${local.name_prefix}"
   location = var.location
   tags     = local.common_tags
 }
 
 resource "azurerm_virtual_network" "main" {
-  name                = "vnet-terraform-practice"
+  name                = "vnet-${local.name_prefix}"
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   address_space       = ["10.0.0.0/16"]
@@ -26,21 +26,20 @@ resource "azurerm_virtual_network" "main" {
 }
 
 resource "azurerm_subnet" "main" {
-  name                 = "subnet-terraform-practice"
+  name                 = "subnet-${local.name_prefix}"
   resource_group_name  = azurerm_virtual_network.main.resource_group_name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.0.1.0/24"]
 }
 
 resource "azurerm_network_security_group" "main" {
-  name                = "nsg-terraform-practice"
+  name                = "nsg-${local.name_prefix}"
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   tags                = local.common_tags
 
-
   security_rule {
-    name                       = "ssh-terraform-practice"
+    name                       = "ssh-${local.name_prefix}"
     priority                   = 100
     direction                  = "Inbound"
     access                     = "Allow"
@@ -58,17 +57,18 @@ resource "azurerm_subnet_network_security_group_association" "main" {
 }
 
 resource "azurerm_public_ip" "main" {
-  name                = "ip-terraform-practice-${count.index}"
+  count               = var.vm_count
+  name                = "ip-${local.name_prefix}-${count.index}"
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   allocation_method   = "Static"
-  count               = var.vm_count
+  sku                 = "Standard"
   tags                = local.common_tags
 }
 
 resource "azurerm_network_interface" "main" {
-  name                = "nic-terraform-practice-${count.index}"
   count               = var.vm_count
+  name                = "nic-${local.name_prefix}-${count.index}"
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   tags                = local.common_tags
@@ -80,10 +80,10 @@ resource "azurerm_network_interface" "main" {
     public_ip_address_id          = azurerm_public_ip.main[count.index].id
   }
 }
-resource "azurerm_linux_virtual_machine" "main" {
-  count = var.vm_count
 
-  name                  = "vm-terraform-practice-${count.index}"
+resource "azurerm_linux_virtual_machine" "main" {
+  count                 = var.vm_count
+  name                  = "vm-${local.name_prefix}-${count.index}"
   location              = azurerm_resource_group.practice.location
   resource_group_name   = azurerm_resource_group.practice.name
   size                  = var.vm_size
@@ -99,8 +99,8 @@ resource "azurerm_linux_virtual_machine" "main" {
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "Standard_LRS"
-
   }
+
   source_image_reference {
     publisher = "Canonical"
     offer     = "ubuntu-24_04-lts"
