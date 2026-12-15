@@ -58,12 +58,12 @@ resource "azurerm_public_ip" "main" {
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
   allocation_method   = "Static"
-  count               = 2
+  count               = var.vm_count
 }
 
 resource "azurerm_network_interface" "main" {
   name                = "nic-terraform-practice-${count.index}"
-  count               = 2
+  count               = var.vm_count
   location            = azurerm_resource_group.practice.location
   resource_group_name = azurerm_resource_group.practice.name
 
@@ -75,7 +75,7 @@ resource "azurerm_network_interface" "main" {
   }
 }
 resource "azurerm_linux_virtual_machine" "main" {
-  count = 2
+  count = var.vm_count
 
   name                  = "vm-terraform-practice-${count.index}"
   location              = azurerm_resource_group.practice.location

@@ -14,3 +14,9 @@ variable "admin_user" {
   type        = string
   description = "The admin username for logging into the vm"
 }
+variable "vm_count" {
+  default     = 2
+  type        = number
+  description = "The number of vms terraform is building"
+
+}
