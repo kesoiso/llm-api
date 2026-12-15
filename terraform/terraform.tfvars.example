@@ -1,3 +1,4 @@
-vm_size  = "Standard_B2ls_v2"
-location = "southafricanorth"
+vm_size    = "Standard_B2ls_v2"
+location   = "southafricanorth"
 admin_user = "abdulkabir"
+vm_count   = 1
