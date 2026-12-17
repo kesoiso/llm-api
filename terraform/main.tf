@@ -62,55 +62,19 @@ resource "azurerm_subnet_network_security_group_association" "main" {
   network_security_group_id = azurerm_network_security_group.main.id
 }
 
-resource "azurerm_public_ip" "main" {
-  count               = var.vm_count
-  name                = "ip-${local.name_prefix}-${count.index}"
-  location            = azurerm_resource_group.practice.location
-  resource_group_name = azurerm_resource_group.practice.name
-  allocation_method   = "Static"
-  sku                 = "Standard"
-  tags                = local.common_tags
+
+
+module "vm" {
+source = "./modules/vm"
+admin_user = var.admin_user
+vm_size = var.vm_size
+location = var.location
+vm_count = var.vm_count
+resource_group_name = azurerm_resource_group.practice.name
+practice_tags       = local.common_tags
+name_prefix         = local.name_prefix
+subnet_id           = azurerm_subnet.main.id
+  
 }
 
-resource "azurerm_network_interface" "main" {
-  count               = var.vm_count
-  name                = "nic-${local.name_prefix}-${count.index}"
-  location            = azurerm_resource_group.practice.location
-  resource_group_name = azurerm_resource_group.practice.name
-  tags                = local.common_tags
 
-  ip_configuration {
-    name                          = "internal"
-    subnet_id                     = azurerm_subnet.main.id
-    private_ip_address_allocation = "Dynamic"
-    public_ip_address_id          = azurerm_public_ip.main[count.index].id
-  }
-}
-
-resource "azurerm_linux_virtual_machine" "main" {
-  count                 = var.vm_count
-  name                  = "vm-${local.name_prefix}-${count.index}"
-  location              = azurerm_resource_group.practice.location
-  resource_group_name   = azurerm_resource_group.practice.name
-  size                  = var.vm_size
-  admin_username        = var.admin_user
-  network_interface_ids = [azurerm_network_interface.main[count.index].id]
-  tags                  = local.common_tags
-
-  admin_ssh_key {
-    username   = var.admin_user
-    public_key = file("~/.ssh/id_ed25519.pub")
-  }
-
-  os_disk {
-    caching              = "ReadWrite"
-    storage_account_type = "Standard_LRS"
-  }
-
-  source_image_reference {
-    publisher = "Canonical"
-    offer     = "ubuntu-24_04-lts"
-    sku       = "server"
-    version   = "latest"
-  }
-}
