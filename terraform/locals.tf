@@ -3,9 +3,9 @@ locals {
     owner       = "abdulkabir"
     environment = "dev"
     project     = "terraform"
-   
+
   }
-name_prefix = "terraform-practice"
+  name_prefix = "terraform-practice"
 
 
 }

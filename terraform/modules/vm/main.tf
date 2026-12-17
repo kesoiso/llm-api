@@ -22,6 +22,7 @@ resource "azurerm_network_interface" "main" {
   }
 }
 resource "azurerm_linux_virtual_machine" "main" {
+  custom_data           = base64encode(file("cloud-init.yaml"))
   count                 = var.vm_count
   name                  = "vm-${var.name_prefix}-${count.index}"
   location              = var.location
