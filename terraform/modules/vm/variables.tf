@@ -6,3 +6,4 @@ variable "practice_tags" {}
 variable "name_prefix" {}
 variable "admin_user" {}
 variable "subnet_id" {}
+variable "ssh_public_key" {}

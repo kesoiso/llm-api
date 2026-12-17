@@ -1,3 +1,4 @@
+
 variable "location" {
   default     = "southafricanorth"
   type        = string
@@ -20,3 +21,7 @@ variable "vm_count" {
   description = "The number of vms terraform is building"
 
 }
+
+
+
+variable "ssh_public_key" {}

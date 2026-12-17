@@ -32,7 +32,7 @@ resource "azurerm_network_security_group" "main" {
     destination_address_prefix = "*"
 
   }
-   security_rule {
+  security_rule {
     name                       = "http-${var.name_prefix}"
     priority                   = 110
     direction                  = "Inbound"
