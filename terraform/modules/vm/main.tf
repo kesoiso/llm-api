@@ -35,7 +35,7 @@ resource "azurerm_linux_virtual_machine" "main" {
     username   = var.admin_user
     public_key = file("~/.ssh/id_ed25519.pub")
   }
-  
+
 
   os_disk {
     caching              = "ReadWrite"
