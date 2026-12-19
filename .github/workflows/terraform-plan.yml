@@ -2,9 +2,14 @@ name: Terraform Plan
 
 on:
   push:
+    branches: [main]
     paths:
       - "terraform/**"
-      - ".github/workflows/terraform-plan.yml" 
+      - ".github/workflows/terraform-plan.yml"
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform-plan.yml"  
 jobs:
   plan:
     runs-on: ubuntu-latest
