@@ -25,3 +25,4 @@ variable "vm_count" {
 
 
 variable "ssh_public_key" {}
+# test paths-ignore
